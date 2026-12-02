@@ -40,6 +40,25 @@ const MOTIFS: Record<string, () => React.ReactNode> = {
       <rect x="136" y="45" width="18" height="2.5" className="cv-note-line" />
     </svg>
   ),
+  // Harness: the model in the middle, unchanged; the harness parts sit around it on a loop.
+  harness: () => (
+    <svg viewBox="0 0 220 150" aria-hidden="true">
+      <ellipse cx="110" cy="75" rx="58" ry="34" className="cv-path" />
+      <rect x="80" y="58" width="60" height="34" rx="17" className="cv-pick" />
+      <text x="110" y="79" textAnchor="middle" className="cv-text-dark">model</text>
+      {[
+        { label: "tools", x: 4, y: 8 },
+        { label: "rules", x: 162, y: 8 },
+        { label: "loop", x: 4, y: 120 },
+        { label: "checks", x: 162, y: 120 },
+      ].map(({ label, x, y }) => (
+        <g key={label} transform={`translate(${x} ${y})`}>
+          <rect width="54" height="22" rx="11" className="cv-pill" />
+          <text x="27" y="15" textAnchor="middle" className="cv-text">{label}</text>
+        </g>
+      ))}
+    </svg>
+  ),
   // Luck: two runs of the same agent match message for message, then split on a near-tie.
   lucky: () => (
     <svg viewBox="0 0 220 150" aria-hidden="true">

@@ -1,0 +1,26 @@
+{
+  "type": "Notes",
+  "title": "The model is the brain. The *harness* is everything else.",
+  "dek": "A beginner's guide to harness engineering: what it is, what it gives an AI model, and why the same model can do much better inside a good one.",
+  "date": "2026-12-03",
+  "tags": ["Agents", "Harness engineering", "Beginner"],
+  "motif": "harness",
+  "takeaways": [
+    "A harness is the setup around an AI model: instructions, tools, a step-by-step loop, limits, a safety net, memory help and checks. Even a chat app is a simple harness.",
+    "The harness doesn't change the model. It changes what the model can see and do, and what gets checked.",
+    "The same model can score very differently in different harnesses. LangChain moved one coding agent from 52.8% to 66.5% on Terminal Bench 2.0 by changing only the harness.",
+    "Each part of a harness covers something the model can't yet do on its own, so parts can be removed as models improve."
+  ],
+  "resources": [
+    { "label": "Agent Harness Design: 3 Patterns for Harnessing Claude's Intelligence", "by": "Claude", "note": "the clearest next read after this one", "url": "https://claude.com/resources/articles/harnessing-claudes-intelligence" },
+    { "label": "Effective harnesses for long-running agents", "by": "Anthropic", "note": "how to keep an agent on track across many sessions", "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" }
+  ],
+  "sources": [
+    { "label": "Raising the bar on SWE-bench Verified with Claude 3.5 Sonnet", "by": "Anthropic", "url": "https://www.anthropic.com/research/swe-bench-sonnet" },
+    { "label": "Agent Harness Design: 3 Patterns for Harnessing Claude's Intelligence", "by": "Claude", "url": "https://claude.com/resources/articles/harnessing-claudes-intelligence" },
+    { "label": "Improving Deep Agents with harness engineering", "by": "LangChain", "url": "https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering" },
+    { "label": "Harness engineering: leveraging Codex in an agent-first world", "by": "OpenAI", "url": "https://openai.com/index/harness-engineering/" },
+    { "label": "Harness design for long-running application development", "by": "Anthropic", "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps" },
+    { "label": "Stop Comparing LLM Agents Without Disclosing the Harness", "by": "Zhang et al., arXiv", "url": "https://arxiv.org/abs/2605.23950" }
+  ]
+}
