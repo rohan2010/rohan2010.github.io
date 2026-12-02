@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   // The default next/image loader needs a server; serve images as-is.
   images: { unoptimized: true },
+  experimental: {
+    agentUpgrade: "security",
+  },
   // cacheComponents/partialPrefetching are left off: they turn on PPR,
   // which fails the build with "PPR cannot be enabled in export mode".
   turbopack: {
