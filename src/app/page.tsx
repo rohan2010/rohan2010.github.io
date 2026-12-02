@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getProjects, type Project } from "@/content/projects";
 import { EMAIL, GITHUB, LINKEDIN } from "@/content/site";
 import { Flow, SectionHead } from "@/brand/Sections";
@@ -51,7 +52,7 @@ export default function Home() {
                 <div>
                   <dt>In production</dt>
                   <dd>
-                    <a href={CASE_STUDY}>Seller onboarding: days → minutes</a>
+                    <Link href={CASE_STUDY}>Seller onboarding: days → minutes</Link>
                   </dd>
                 </div>
                 <div>
@@ -69,9 +70,9 @@ export default function Home() {
                 <a className="btn" href={MAIL}>
                   Email me
                 </a>
-                <a className="text-link" href={CASE_STUDY}>
+                <Link className="text-link" href={CASE_STUDY}>
                   Read the agent case study <span aria-hidden="true">→</span>
-                </a>
+                </Link>
               </div>
               <p className="hero-hint">
                 <span aria-hidden="true">↓</span> Everything on the desk opens. Scroll and it comes apart.
@@ -86,7 +87,7 @@ export default function Home() {
       <section className="sec" aria-labelledby="work">
         <SectionHead id="work" n="01" title="Work" note={`${projects.length} projects`} />
         <p className="receipts">
-          Seller activation: <a href={CASE_STUDY}>days to minutes</a>. Product listings: 40% faster.{" "}
+          Seller activation: <Link href={CASE_STUDY}>days to minutes</Link>. Product listings: 40% faster.{" "}
           <a href={projects.find((p) => p.links.paper)?.links.paper}>A NeurIPS 2024 paper</a> on the values hiding in AI
           training data. And before all that, 30% more sign-ups at a Dubai startup.
         </p>
