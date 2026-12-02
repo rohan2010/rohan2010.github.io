@@ -15,6 +15,16 @@ Anthropic puts it in one line: an agent is "the combination of an AI model and t
 > [!NOTE] The model doesn't change
 > A harness doesn't make the model smarter. The model is exactly the same file before and after. What changes is what it can see, what it can do, and what gets checked.
 
+### Prompt, context, harness
+
+You'll hear three terms that sound alike. The way I keep them apart: each one contains the one before.
+
+- **Prompt engineering** is the words you send the model.
+- **Context engineering** is everything the model sees at that moment: the instructions, the files, the history, the result of its last step.
+- **Harness engineering** is the whole system around the model: the context, plus the tools, the loop, the limits and the checks.
+
+So prompt engineering isn't wrong. It's just the smallest part of the job.
+
 ## Part 2: What a harness gives the model
 
 Most harnesses are built from the same handful of parts. The easiest way to understand each one is to ask what goes wrong without it.
@@ -56,39 +66,36 @@ The model never touches a file. It only asks. The harness decides whether the re
 The code behind that is shorter than you'd think. In plain Python-style pseudocode:
 
 ```python
-messages = [instructions, your_task]
+messages = [instructions, your_task]                 # instructions
 
-for step in range(20):                      # a step limit, so it can't run forever
-    reply = model(messages, tools)          # the model picks its next step
+for step in range(20):                               # the loop, with a step limit
+    reply = model(messages, tools)                   # tools: the model picks its next step
 
     if reply.says_done:
-        problem = check_the_work()          # checks: look before you trust "done"
+        problem = check_the_work()                   # checks: look before you trust "done"
         if not problem:
             break
         messages.append("Not done yet: " + problem)
         continue
 
-    if not allowed(reply.tool_call):        # limits
-        messages.append("Not allowed. Ask the user first.")
+    if repeated(reply.tool_call, messages):          # getting unstuck
+        messages.append("You already tried that. Try something else, or say you can't.")
         continue
 
-    result = run(reply.tool_call)           # the harness acts, not the model
-    messages.append(shorten(result))        # memory help
+    if not allowed(reply.tool_call) and not ask_user(reply.tool_call):   # limits
+        messages.append("Not allowed.")
+        continue
+
+    backup(reply.tool_call)                          # safety net: save files before they change
+    result = run(reply.tool_call)                    # the harness acts, not the model
+    messages.append(shorten(result))                 # memory help
 ```
 
 Every row of the table above is one or two lines in there. Real harnesses add more, but the shape doesn't change.
 
-## Part 4: How it gives the model direction
+That's also how a harness gives the model direction. The instructions and the loop steer it: it always knows the goal, and after every step it sees what actually happened, not what it hoped would happen. The limits and checks keep it on course. Anthropic puts the idea well: "every component in a harness encodes an assumption about what the model can't do on its own" ([Anthropic](https://www.anthropic.com/engineering/harness-design-long-running-apps)). The loop breaker exists because models repeat themselves. The done check exists because models finish early.
 
-A model left alone answers the question in front of it and stops. A harness gives it a direction and keeps it on course.
-
-The **instructions** and the **step-by-step loop** steer. The model always knows what the goal is, and after every step it sees what actually happened, not what it hoped would happen.
-
-The **limits** and **checks** keep it on course. Limits stop it from doing damage while it's still figuring things out. Checks stop it from saying "done" when it isn't.
-
-The best way I've found to think about it comes from Anthropic: "every component in a harness encodes an assumption about what the model can't do on its own" ([Anthropic](https://www.anthropic.com/engineering/harness-design-long-running-apps)). The loop breaker exists because models repeat themselves. The done check exists because models finish early. Each part of the harness covers a gap in the model.
-
-## Part 5: Why the same model gets better
+## Part 4: Why the same model gets better
 
 Here's the part that surprised me. You can keep the model fixed, change only the harness, and the results move a lot.
 
@@ -114,7 +121,13 @@ A harness isn't free, and it isn't magic.
 
 ## Where to go from here?
 
-The tools I use every day, Claude Code and Codex, are great examples of all of this working together. They're good partly because the models are good, and partly because a lot of careful harness work sits around those models.
+The tools I use every day, Claude Code and Codex, are great examples of all of this working together. You can see the parts if you look for them:
+
+- **Instructions:** both read a plain text file in your project before they start: `CLAUDE.md` for Claude Code, `AGENTS.md` for Codex. OpenAI's team kept theirs to about 100 lines, a short map that points to other docs, because one giant file wastes space the model needs for the actual task ([OpenAI](https://openai.com/index/harness-engineering/)).
+- **Limits:** both ask before they run a command or change a file, unless you tell them they don't have to.
+- **Checks:** both can run your tests and read the results, so "done" can mean the tests pass, not just that the model thinks it's finished.
+
+They're good partly because the models are good, and partly because of all that harness work around them.
 
 They'll keep getting better in two ways: the models get smarter, and the harness gets simpler. Every part of a harness covers something the model can't yet do on its own, so every time a model learns to do something itself, the workaround built for it can go. For example, Anthropic found that Claude Sonnet 4.5 showed "context anxiety", wrapping up early as it got close to its memory limit, and that Opus 4.5 "largely removed that behavior" ([Anthropic](https://www.anthropic.com/engineering/harness-design-long-running-apps)). A workaround for that matters less with the newer model, and the harness work moves on to the next problem.
 
