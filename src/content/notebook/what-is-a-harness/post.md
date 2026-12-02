@@ -17,20 +17,68 @@ Anthropic puts it in one line: an agent is "the combination of an AI model and t
 
 ## Part 2: What a harness gives the model
 
-Most harnesses are built from the same handful of parts.
+Most harnesses are built from the same handful of parts. The easiest way to understand each one is to ask what goes wrong without it.
 
-- **Instructions:** what the job is and how to behave, sometimes with a worked example to copy.
-- **Tools:** ways to act, not just talk: read a file, move it, run a command.
-- **One step at a time:** the harness asks the model for its next step, runs it, and shows it the result. Then it asks again. This loop is what makes a chatbot into an agent.
-- **Limits:** what the model is allowed to touch. For example, only one folder, and it always has to ask before deleting anything.
-- **A safety net:** backups, so a mistake can be undone.
-- **Memory help:** shortening long results and old messages so the model doesn't lose track.
-- **Getting unstuck:** noticing when the model repeats the same thing, and nudging it to move on.
-- **Checks:** before the model says "done", the harness looks at the work and sends it back if something's wrong.
+| Part | What it does | Without it |
+| --- | --- | --- |
+| **Instructions** | Says what the job is and how to behave, sometimes with a worked example | The model guesses what you meant, and the format of the answer |
+| **Tools** | Ways to act: read a file, move it, run a command | It tells you what to do. It can't do it |
+| **The loop** | Asks for the next step, runs it, shows the result, asks again | One answer, and it never finds out whether it worked |
+| **Limits** | What it may touch. Only one folder; always ask before deleting | One bad guess can touch files you never meant it to |
+| **Safety net** | Backups taken before anything changes | A mistake is permanent |
+| **Memory help** | Shortens long results and old messages | A long job fills its memory and it loses track of what it was doing |
+| **Getting unstuck** | Spots the same step repeated, and nudges it on | It tries the same thing until it runs out of steps |
+| **Checks** | Looks at the work before the model can say "done" | It says "done" too early, and sounds sure about it |
 
-None of these are exotic. The tools can be very plain. When Claude 3.5 Sonnet reached 49% on SWE-bench Verified, a test made of real bugs from real projects, it had two tools: a terminal and a text editor ([Claude](https://claude.com/resources/articles/harnessing-claudes-intelligence)). Claude Code is built on those same basic tools.
+The "getting unstuck" row isn't hypothetical. I once asked a small model on my Mac to email a file. It had no email tool, so the right answer was "I can't". One run said exactly that. The next run, with the same setup, tried `mail`, then `sendmail`, then `mailx`, and used all 20 of its steps without ever telling me it couldn't. I wrote that one up in [My AI agent didn't get better. It got lucky.](/notebook/my-agent-got-lucky/)
 
-## Part 3: How it gives the model direction
+None of these parts are exotic. The tools can be very plain. When Claude 3.5 Sonnet reached 49% on SWE-bench Verified, a test made of real bugs from real projects, it had two tools: a terminal and a text editor ([Claude](https://claude.com/resources/articles/harnessing-claudes-intelligence)). Claude Code is built on those same basic tools.
+
+## Part 3: One loop, step by step
+
+Here's what a single small job looks like from the inside. This one is simplified, but most agents work this way, from a hobby project to Claude Code.
+
+```text
+You:      Make a list of every PDF in this folder.
+
+Model:    [tool call] list_files(".")
+Harness:  runs it → invoice.pdf, notes.txt, scan.pdf
+
+Model:    [tool call] write_file("pdfs.txt", "invoice.pdf\nscan.pdf")
+Harness:  checks it's inside the allowed folder, runs it → saved
+
+Model:    Done. I made pdfs.txt with the 2 PDFs.
+Harness:  checks pdfs.txt exists and isn't empty → shows you the answer
+```
+
+The model never touches a file. It only asks. The harness decides whether the request is allowed, does the work, and shows the model what happened.
+
+The code behind that is shorter than you'd think. In plain Python-style pseudocode:
+
+```python
+messages = [instructions, your_task]
+
+for step in range(20):                      # a step limit, so it can't run forever
+    reply = model(messages, tools)          # the model picks its next step
+
+    if reply.says_done:
+        problem = check_the_work()          # checks: look before you trust "done"
+        if not problem:
+            break
+        messages.append("Not done yet: " + problem)
+        continue
+
+    if not allowed(reply.tool_call):        # limits
+        messages.append("Not allowed. Ask the user first.")
+        continue
+
+    result = run(reply.tool_call)           # the harness acts, not the model
+    messages.append(shorten(result))        # memory help
+```
+
+Every row of the table above is one or two lines in there. Real harnesses add more, but the shape doesn't change.
+
+## Part 4: How it gives the model direction
 
 A model left alone answers the question in front of it and stops. A harness gives it a direction and keeps it on course.
 
@@ -40,13 +88,16 @@ The **limits** and **checks** keep it on course. Limits stop it from doing damag
 
 The best way I've found to think about it comes from Anthropic: "every component in a harness encodes an assumption about what the model can't do on its own" ([Anthropic](https://www.anthropic.com/engineering/harness-design-long-running-apps)). The loop breaker exists because models repeat themselves. The done check exists because models finish early. Each part of the harness covers a gap in the model.
 
-## Part 4: Why the same model gets better
+## Part 5: Why the same model gets better
 
 Here's the part that surprised me. You can keep the model fixed, change only the harness, and the results move a lot.
 
 - **LangChain** kept the model fixed (GPT-5.2-Codex) and changed only their coding agent's harness: the instructions, the tools, and a check for when the agent gets stuck in a loop. On Terminal Bench 2.0, a set of 89 terminal tasks, the score went from 52.8% to 66.5%, and the agent went from outside the top 30 to the top 5 ([LangChain](https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering)).
 - **Anthropic** had Claude Opus 4.6 filter its own tool results before reading them, so it only kept what mattered. On BrowseComp, a hard web-research test, accuracy went from 45.3% to 61.6% ([Claude](https://claude.com/resources/articles/harnessing-claudes-intelligence)).
 - **OpenAI** built an internal product over five months with "0 lines of manually-written code". Three engineers, later seven, merged about 1,500 pull requests written by Codex. Their main job became building the environment, tools and feedback loops around the agent ([OpenAI](https://openai.com/index/harness-engineering/)).
+
+> [!CAUTION] Read these numbers carefully
+> All three come from the companies themselves, measured on their own setups, and LangChain sells tools for building agents. Benchmarks are also not your job: a score on 89 terminal tasks says little about your folder of invoices. What holds across all three is the direction, not the size. If you change a harness, test it on your own tasks, and run it more than once, because the same setup can pass and then fail the same task.
 
 This is also why comparing two models by their benchmark scores is trickier than it looks. A 2026 paper argues that agents shouldn't be compared at all unless the harness is disclosed, because changing the harness can change which model comes out on top ([Zhang et al.](https://arxiv.org/abs/2605.23950)).
 
